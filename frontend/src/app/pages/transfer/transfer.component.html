@@ -1,0 +1,60 @@
+<div class="page page-narrow">
+  <div class="page-header">
+    <h2>Transfer Money</h2>
+  </div>
+
+  <div class="card">
+    <div class="info-box">
+      <strong>Idempotency protection:</strong> This transfer uses request ID
+      <code data-testid="request-id">{{ requestId }}</code>.
+      Clicking Retry after any error (including network timeouts) reuses the <strong>same request ID</strong>.
+      Click <em>New Transfer</em> only when you want to start a completely new payment.
+    </div>
+
+    @if (errorMessage) {
+      <div class="alert alert-error" data-testid="transfer-error">{{ errorMessage }}</div>
+    }
+
+    @if (successMessage) {
+      <div class="alert alert-success" data-testid="transfer-success">{{ successMessage }}</div>
+    }
+
+    @if (lastResult) {
+      <div class="result-box" data-testid="transfer-result">
+        <p>Amount sent: <strong>&#8377;{{ lastResult.amount | number:'1.2-2' }}</strong> to {{ lastResult.receiverUsername }}</p>
+        <p>Your balance now: <strong>&#8377;{{ lastResult.senderBalance | number:'1.2-2' }}</strong></p>
+        <p class="muted">Duplicate replay: {{ lastResult.isDuplicate ? 'Yes (money moved only once)' : 'No (first execution)' }}</p>
+      </div>
+    }
+
+    <form (ngSubmit)="submit()">
+      <label for="recipient">Recipient Employee</label>
+      <select id="recipient" name="recipient" [(ngModel)]="receiverUsername" data-testid="recipient-select">
+        @for (r of recipients; track r.userId) {
+          <option [value]="r.username">{{ r.username }} — {{ r.fullName }}</option>
+        }
+      </select>
+      @if (recipients.length === 0) {
+        <input type="text" name="recipientManual" [(ngModel)]="receiverUsername" placeholder="Enter recipient username (e.g. bob)" />
+      }
+
+      <label for="amount">Amount (&#8377;)</label>
+      <input id="amount" name="amount" type="number" min="0.01" step="0.01" [(ngModel)]="amount"
+             placeholder="0.00" data-testid="amount-input" />
+
+      <div class="request-id-row">
+        <span class="muted">Request ID:</span>
+        <code>{{ requestId }}</code>
+      </div>
+
+      <div class="button-row" style="margin-top: 20px;">
+        <button type="submit" class="btn btn-primary" [disabled]="loading" data-testid="submit-transfer">
+          {{ loading ? 'Sending...' : (submitCount > 0 ? 'Retry Transfer (same Request ID)' : 'Send Transfer') }}
+        </button>
+        <button type="button" class="btn btn-secondary" (click)="startNewTransfer()" [disabled]="loading" data-testid="new-transfer">
+          New Transfer (New Request ID)
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

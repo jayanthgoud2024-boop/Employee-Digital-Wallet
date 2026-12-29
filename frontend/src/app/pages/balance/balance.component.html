@@ -1,0 +1,91 @@
+<div class="page">
+  <div class="page-header">
+    <h2>Wallet Balance</h2>
+    <button class="btn btn-secondary" (click)="loadBalance()" [disabled]="loading">Refresh</button>
+  </div>
+
+  @if (errorMessage) {
+    <div class="alert alert-error">{{ errorMessage }}</div>
+  }
+
+  @if (loading) {
+    <p class="muted">Loading balance...</p>
+  }
+
+  @if (wallet && !loading) {
+    <div class="card balance-card" data-testid="balance-card">
+      <div class="balance-meta">
+        <span class="muted">Wallet #{{ wallet.walletId }} &middot; {{ wallet.username }}</span>
+        <span class="badge" [class.badge-green]="wallet.status === 'Active'" [class.badge-red]="wallet.status === 'Frozen'" data-testid="wallet-status">
+          {{ wallet.status }}
+        </span>
+      </div>
+      <div class="balance-amount" data-testid="balance-amount">&#8377;{{ wallet.balance | number:'1.2-2' }}</div>
+      <p class="muted">{{ wallet.fullName }}</p>
+      @if (wallet.status === 'Frozen') {
+        <div class="alert alert-warn">Your wallet is frozen. You cannot send or receive money until an admin activates it.</div>
+      }
+      <div class="button-row">
+        @if (auth.isEmployee) {
+          <a routerLink="/transfer" class="btn btn-primary">Send Money</a>
+          <a routerLink="/history" class="btn btn-secondary">View History</a>
+        }
+      </div>
+    </div>
+  }
+
+  @if (auth.isAdmin) {
+    <div class="card" style="margin-top: 24px;">
+      <h3>Admin Tools: Top-up, Freeze &amp; Activate Wallets</h3>
+      <p class="muted">Only admin can add money to wallets and freeze or activate them.</p>
+
+      @if (adminMessage) {
+        <div class="alert alert-success" data-testid="admin-message">{{ adminMessage }}</div>
+      }
+      @if (adminError) {
+        <div class="alert alert-error">{{ adminError }}</div>
+      }
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Wallet</th>
+              <th>Owner</th>
+              <th>Balance</th>
+              <th>Status</th>
+              <th>Top-up Amount (&#8377;)</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (w of adminWallets; track w.walletId) {
+              <tr data-testid="admin-wallet-row">
+                <td>#{{ w.walletId }}</td>
+                <td>{{ w.username }} <span class="muted">({{ w.fullName }})</span></td>
+                <td>&#8377;{{ w.balance | number:'1.2-2' }}</td>
+                <td>
+                  <span class="badge" [class.badge-green]="w.status === 'Active'" [class.badge-red]="w.status === 'Frozen'">
+                    {{ w.status }}
+                  </span>
+                </td>
+                <td>
+                  <input type="number" min="0.01" step="0.01" class="input-sm" placeholder="Amount"
+                         [(ngModel)]="topUpAmounts[w.walletId]" />
+                </td>
+                <td>
+                  <div class="button-row">
+                    <button class="btn btn-primary btn-sm" (click)="topUp(w)" [disabled]="actionBusy">Top-up</button>
+                    <button class="btn btn-secondary btn-sm" (click)="toggleFreeze(w)" [disabled]="actionBusy">
+                      {{ w.status === 'Frozen' ? 'Activate' : 'Freeze' }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>

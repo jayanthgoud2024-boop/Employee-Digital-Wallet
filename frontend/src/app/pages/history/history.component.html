@@ -1,0 +1,90 @@
+<div class="page">
+  <div class="page-header">
+    <h2>Transaction History</h2>
+  </div>
+
+  <div class="card">
+    <form class="filter-row" (ngSubmit)="applyFilter()">
+      <div>
+        <label for="fromDate">From Date (IST)</label>
+        <input id="fromDate" name="fromDate" type="date" [(ngModel)]="fromDate" data-testid="from-date" />
+      </div>
+      <div>
+        <label for="toDate">To Date (IST)</label>
+        <input id="toDate" name="toDate" type="date" [(ngModel)]="toDate" data-testid="to-date" />
+      </div>
+      <div>
+        <label for="pageSize">Page Size</label>
+        <select id="pageSize" name="pageSize" [(ngModel)]="pageSize" (ngModelChange)="onPageSizeChange()" data-testid="page-size">
+          <option [ngValue]="5">5</option>
+          <option [ngValue]="10">10</option>
+          <option [ngValue]="20">20</option>
+          <option [ngValue]="50">50</option>
+        </select>
+      </div>
+      <div class="filter-buttons">
+        <button type="submit" class="btn btn-primary">Apply Filter</button>
+        <button type="button" class="btn btn-secondary" (click)="clearFilter()">Clear</button>
+      </div>
+    </form>
+
+    @if (errorMessage) {
+      <div class="alert alert-error">{{ errorMessage }}</div>
+    }
+
+    @if (loading) {
+      <p class="muted">Loading...</p>
+    }
+
+    @if (data && !loading) {
+      <div class="table-wrap">
+        <table data-testid="history-table">
+          <thead>
+            <tr>
+              <th>Date &amp; Time (IST)</th>
+              <th>Type</th>
+              <th>Direction</th>
+              <th>Counterparty</th>
+              <th>Amount</th>
+              <th>Request ID</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of data.items; track item.id) {
+              <tr data-testid="history-row">
+                <td>{{ formatIst(item.createdAtUtc) }}</td>
+                <td>{{ item.type }}</td>
+                <td>
+                  <span class="badge" [class.badge-green]="item.direction === 'Received'" [class.badge-blue]="item.direction === 'Sent'">
+                    {{ item.direction }}
+                  </span>
+                </td>
+                <td>
+                  {{ item.direction === 'Sent' ? 'To: ' + item.receiverUsername : 'From: ' + item.senderUsername }}
+                </td>
+                <td>
+                  <strong>{{ item.direction === 'Sent' ? '-' : '+' }}&#8377;{{ item.amount | number:'1.2-2' }}</strong>
+                </td>
+                <td><code class="req-code" [title]="item.requestId">{{ item.requestId }}</code></td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="muted center">No transactions found for the selected filters.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination-bar" data-testid="pagination-bar">
+        <span data-testid="pagination-info">
+          Page {{ data.page }} of {{ data.totalPages }} &middot; Total records: {{ data.totalCount }}
+        </span>
+        <div class="button-row">
+          <button class="btn btn-secondary btn-sm" (click)="prevPage()" [disabled]="page <= 1" data-testid="prev-page">Previous</button>
+          <button class="btn btn-secondary btn-sm" (click)="nextPage()" [disabled]="data.totalPages === 0 || page >= data.totalPages" data-testid="next-page">Next</button>
+        </div>
+      </div>
+    }
+  </div>
+</div>
