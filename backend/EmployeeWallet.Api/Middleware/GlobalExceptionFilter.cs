@@ -1,3 +1,4 @@
+using EmployeeWallet.Api.Errors;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 
@@ -16,6 +17,22 @@ public class GlobalExceptionFilter : IExceptionFilter
 
     public void OnException(ExceptionContext context)
     {
+        if (context.Exception is AppException appEx)
+        {
+            _logger.LogWarning("Business error {StatusCode} ({Code}): {Message}", appEx.StatusCode, appEx.Code, appEx.Message);
+            context.Result = new ObjectResult(new
+            {
+                status = appEx.StatusCode,
+                code = appEx.Code,
+                error = appEx.Message
+            })
+            {
+                StatusCode = appEx.StatusCode
+            };
+            context.ExceptionHandled = true;
+            return;
+        }
+
         _logger.LogError(context.Exception, "Unhandled exception processing {Method} {Path}",
             context.HttpContext.Request.Method, context.HttpContext.Request.Path);
 
@@ -26,7 +43,8 @@ public class GlobalExceptionFilter : IExceptionFilter
         context.Result = new ObjectResult(new
         {
             status = statusCode,
-            error = _environment.IsDevelopment() ? context.Exception.Message : "An unexpected error occurred."
+            code = (string?)"INTERNAL_ERROR",
+            error = _environment.IsDevelopment() && statusCode != 500 ? context.Exception.Message : "An unexpected error occurred."
         })
         {
             StatusCode = statusCode
